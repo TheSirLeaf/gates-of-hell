@@ -324,3 +324,9 @@
   .fgrid { grid-template-columns: 1fr; }
   .meters { grid-template-columns: 1fr; gap: 0.3rem; }
 }
+
+/* ---------- conta ---------- */
+.usercard__link { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; color: inherit; }
+.usercard__link:hover { color: var(--text); }
+.usercard__link .usercard__txt { flex: 1; }
+.auth__card .link.small { display: block; margin: 0.6rem 0 0; }

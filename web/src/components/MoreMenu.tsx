@@ -28,6 +28,11 @@ export function MoreMenu({ items, onClose }: { items: NavItem[]; onClose: () => 
           </div>
         </div>
 
+        <NavLink to="/conta" className="sheetmenu__link" onClick={onClose}>
+          <Icon name="users" size={20} />
+          Minha conta
+        </NavLink>
+
         {items.length > 0 && (
           <div className="sheetmenu__links">
             {items.map((it) => (

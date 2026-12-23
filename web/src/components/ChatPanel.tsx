@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { ForgeCard } from '../forge/ForgeCard';
 import { useAuth } from '../lib/auth';
+import { countNewSince, lastIdOf } from '../lib/chat';
 import { postChat, postRoll } from '../lib/roll';
 import { supabase } from '../lib/supabase';
 import { dayLabel } from '../lib/time';
@@ -36,7 +37,7 @@ export function ChatPanel({ characters, onClose }: { characters: Character[]; on
   const feedRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const mountedAt = useRef(Date.now());
-  const lastCount = useRef(0);
+  const lastSeenId = useRef(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Só as últimas 200 mensagens ficam na tela.
@@ -58,13 +59,17 @@ export function ChatPanel({ characters, onClose }: { characters: Character[]; on
   };
 
   // Mantém no fim quando o usuário já estava lá; senão mostra "N novas".
+  // Usa o id da última mensagem: o tamanho da lista fica fixo em 200 depois que o chat enche.
+  const lastId = lastIdOf(messages);
   useLayoutEffect(() => {
-    const added = messages.length - lastCount.current;
-    lastCount.current = messages.length;
+    const prev = lastSeenId.current;
+    lastSeenId.current = lastId;
+    const added = countNewSince(messages, prev);
     if (added <= 0) return;
     if (stickRef.current) scrollToEnd();
     else setUnseen((n) => n + added);
-  }, [messages.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastId]);
 
   if (!profile) return null;
 

@@ -21,7 +21,7 @@ web/                     o site (Vite + React + TS)
   src/components/          chat/rolador, inventário, layout
   src/forge/               Forja: regras (logic.ts, testado), minigame, efeitos de som/partículas
   src/pages/               fichas, ficha, classes, bestiário, regras, atividade, admin
-supabase/migrations/     SQL: schema + RLS (001), classes iniciais (002), admin + forja (003), gestão de contas (004)
+supabase/migrations/     SQL: schema + RLS (001), classes iniciais (002), admin + forja (003), gestão de contas (004), integridade e identidade (005)
 docs/SETUP.md            guia de setup passo a passo
 remake-resources/        regras originais fornecidas pelo mestre (fonte da verdade)
 src/, apps-script/       projeto antigo (Blazor + Google Sheets) — legado, só para referência

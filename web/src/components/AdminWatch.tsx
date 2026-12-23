@@ -20,6 +20,16 @@ export function AdminWatch() {
   });
   const [toasts, setToasts] = useState<AdminActivity[]>([]);
   const seen = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
+
+  // só limpa os timers ao sair da tela (não a cada novo evento)
+  useEffect(
+    () => () => {
+      timers.current.forEach((t) => window.clearTimeout(t));
+      timers.current = [];
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isMaster || activity.loading) return;
@@ -33,8 +43,7 @@ export function AdminWatch() {
     seen.current = max;
     setToasts((t) => [...t, ...fresh].slice(-4));
     const ids = fresh.map((f) => f.id);
-    const timer = window.setTimeout(() => setToasts((t) => t.filter((x) => !ids.includes(x.id))), 7000);
-    return () => window.clearTimeout(timer);
+    timers.current.push(window.setTimeout(() => setToasts((t) => t.filter((x) => !ids.includes(x.id))), 7000));
   }, [activity.rows, activity.loading, isMaster]);
 
   if (!isMaster) return null;

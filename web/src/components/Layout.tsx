@@ -73,11 +73,13 @@ function Shell() {
         <div className="side__foot">
           <SupportToggle />
           <div className="usercard">
-            <span className="avatar">{initial}</span>
-            <div className="usercard__txt">
-              <b>{profile?.display_name}</b>
-              <small>{role}</small>
-            </div>
+            <NavLink to="/conta" className="usercard__link" title="Minha conta">
+              <span className="avatar">{initial}</span>
+              <div className="usercard__txt">
+                <b>{profile?.display_name}</b>
+                <small>{role} · minha conta</small>
+              </div>
+            </NavLink>
             <button className="icon-btn" onClick={() => void signOut()} aria-label="Sair" title="Sair">
               <Icon name="logout" />
             </button>

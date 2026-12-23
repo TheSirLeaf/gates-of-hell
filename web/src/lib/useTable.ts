@@ -51,19 +51,24 @@ export function useTable<T extends Row>(table: string, opts: Options<T> = {}) {
 
     const apply = (list: T[]) => (sortRef.current ? [...list].sort(sortRef.current) : list);
 
-    let query = supabase.from(table).select(columns);
-    if (filterColumn && filterValue) query = query.eq(filterColumn, filterValue);
-    if (latestColumn) query = query.order(latestColumn, { ascending: false }).limit(latestCount);
-    query.then(({ data, error: err }) => {
-      if (!active) return;
-      if (err) setError(err.message);
-      else {
-        setError(null);
-        setRows(apply((data ?? []) as unknown as T[]));
-      }
-      setLoading(false);
-    });
+    // Busca (ou rebusca) tudo. `silent` não pisca o "Carregando…" — usado ao reconectar.
+    const load = (silent = false) => {
+      let query = supabase.from(table).select(columns);
+      if (filterColumn && filterValue) query = query.eq(filterColumn, filterValue);
+      if (latestColumn) query = query.order(latestColumn, { ascending: false }).limit(latestCount);
+      void query.then(({ data, error: err }) => {
+        if (!active) return;
+        if (err) setError(err.message);
+        else {
+          setError(null);
+          setRows(apply((data ?? []) as unknown as T[]));
+        }
+        if (!silent) setLoading(false);
+      });
+    };
+    load();
 
+    let subscribedBefore = false;
     const channel = supabase
       .channel(`rt:${table}:${filterColumn ?? ''}:${filterValue ?? ''}:${Math.random().toString(36).slice(2)}`)
       .on(
@@ -86,10 +91,25 @@ export function useTable<T extends Row>(table: string, opts: Options<T> = {}) {
           });
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        // Reconexão (celular que dormiu, rede que caiu): o que chegou enquanto estava fora se perdeu — rebusca.
+        if (status === 'SUBSCRIBED') {
+          if (subscribedBefore) load(true);
+          subscribedBefore = true;
+        }
+      });
+
+    // Voltar para a aba/app ou recuperar a internet também rebusca.
+    const refresh = () => {
+      if (document.visibilityState === 'visible') load(true);
+    };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
 
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
       void supabase.removeChannel(channel);
     };
   }, [table, columns, filterColumn, filterValue, enabled, latestColumn, latestCount]);

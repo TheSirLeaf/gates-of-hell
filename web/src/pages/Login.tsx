@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../lib/auth';
 
 export function Login() {
-  const { signIn, signUp, resendConfirmation } = useAuth();
+  const { signIn, signUp, resendConfirmation, requestPasswordReset } = useAuth();
   const [mode, setMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,6 +41,20 @@ export function Login() {
       setMode('in');
       setPassword('');
     }
+  }
+
+  async function forgot() {
+    setError(null);
+    setNotice(null);
+    if (!email.trim()) {
+      setError('Digite o seu e-mail acima e toque em "Esqueci minha senha" de novo.');
+      return;
+    }
+    setBusy(true);
+    const err = await requestPasswordReset(email.trim());
+    setBusy(false);
+    if (err) setError(err);
+    else setNotice('Se esse e-mail tiver conta, enviamos um link para criar uma nova senha. Sem e-mail? Peça ao admin uma senha temporária.');
   }
 
   async function resend() {
@@ -101,6 +115,11 @@ export function Login() {
         <button className="btn btn--block" disabled={busy}>
           {busy ? 'Aguarde…' : mode === 'in' ? 'Entrar' : 'Criar conta'}
         </button>
+        {mode === 'in' && (
+          <button type="button" className="link small" onClick={() => void forgot()} disabled={busy}>
+            Esqueci minha senha
+          </button>
+        )}
         <button type="button" className="btn btn--ghost btn--block" onClick={() => setMode(mode === 'in' ? 'up' : 'in')}>
           {mode === 'in' ? 'Não tenho conta' : 'Já tenho conta'}
         </button>

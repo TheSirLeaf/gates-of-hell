@@ -156,6 +156,10 @@ até ligar o **Modo suporte** (interruptor na barra lateral).
 3. Rode também [`supabase/migrations/004_admin_accounts.sql`](../supabase/migrations/004_admin_accounts.sql) (gestão de contas).
 4. Recarregue o site: aparecem o interruptor **Modo suporte** e a aba **Admin**.
 
+5. Rode por último [`supabase/migrations/005_security_integrity.sql`](../supabase/migrations/005_security_integrity.sql)
+   (identidade confiável no chat e validação da forja). Depois dele, ninguém consegue postar com o nome de outra pessoa
+   nem gravar uma forja com números impossíveis.
+
 **Aba Admin — gestão de contas:** lista todas as pessoas (e-mail, papel, fichas, último acesso) com busca e filtros.
 Ao abrir uma conta você pode: trocar o papel (jogador/mestre), renomear, **definir uma senha temporária** (para quem esqueceu),
 **bloquear/desbloquear** o login e **excluir** a conta (apaga fichas, inventário, mensagens e forjas; exige digitar o nome).
@@ -165,6 +169,18 @@ Contas de admin não podem ser alteradas por aqui. Cada ação fica no registro 
 a cada ficha, inventário, classe, monstro ou chat que você abrir/alterar. O histórico fica na aba **Atividade** do mestre.
 As alterações são registradas **pelo próprio banco** (não dá para burlar pelo site); as aberturas de telas são
 registradas pelo site.
+
+## 8.2. Minha conta, senha esquecida e manter o projeto acordado
+
+- **Minha conta** (clique no seu nome na barra lateral, ou em *Mais* no celular): trocar nome, trocar senha e desconectar os
+  outros aparelhos. Quem recebeu uma senha temporária do admin deve trocá-la aqui.
+- **Esqueci minha senha** (tela de login): envia um link por e-mail. O e-mail grátis do Supabase é limitado e pode demorar;
+  se não chegar, peça ao admin uma senha temporária (aba **Admin**). Para o link voltar ao site certo, configure
+  **Authentication → URL Configuration** (veja o passo 4).
+- **Evitar a pausa do Supabase (grátis):** o repositório tem o workflow `.github/workflows/keepalive.yml`, que consulta o banco
+  duas vezes por semana. Cadastre dois *secrets* no GitHub (**Settings → Secrets and variables → Actions → New repository secret**):
+  `SUPABASE_URL` (o *Project URL*) e `SUPABASE_ANON_KEY` (a chave pública *anon*). Teste em **Actions → Manter o Supabase
+  acordado → Run workflow**. O GitHub desativa workflows agendados após 60 dias sem commits; se acontecer, reative em Actions.
 
 ## 9. Como usar (resumo para a mesa)
 
@@ -214,6 +230,7 @@ ajusta Vida/Postura/Stamina sem rolar a página. É preciso internet para usar (
 | “Seu e-mail ainda não foi confirmado” / link do e-mail abre localhost | Passo 4: desligue *Confirm email*, ou configure *Site URL* e *Redirect URLs* e use **Reenviar e-mail**. |
 | Forja/admin dão erro ao enviar | A migração `003_admin_forge.sql` não foi rodada. |
 | Aba Admin diz que a migração 004 falta | Rode `004_admin_accounts.sql` no SQL Editor. |
+| Forja falha com "violates check constraint" ou "Cartão de forja sem resultado" | O 005 recusou números impossíveis ou um cartão sem resultado correspondente; refaça a fabricação. Se as regras da forja mudaram, atualize também o `005` (o teste `sql-sync` avisa). |
 | Classes não aparecem no seletor | O `002_seed_classes.sql` não foi rodado. |
 | Chat não atualiza sozinho | Rode de novo o final do `001_schema.sql` (seção *Tempo real*) ou confira em *Database → Publications → supabase_realtime*. |
 | Abas do Mestre não aparecem | O comando SQL do passo 8 não achou o e-mail; confira se é o mesmo da conta e recarregue a página. |

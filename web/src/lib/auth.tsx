@@ -27,6 +27,12 @@ interface AuthState {
   resendConfirmation: (email: string) => Promise<string | null>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  /** Chegou por um link de "esqueci a senha": o app deve pedir a nova senha. */
+  recovery: boolean;
+  requestPasswordReset: (email: string) => Promise<string | null>;
+  updatePassword: (password: string) => Promise<string | null>;
+  updateDisplayName: (name: string) => Promise<string | null>;
+  signOutOthers: () => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -35,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(PREVIEW ? ({ user: { id: 'me' } } as Session) : null);
   const [profile, setProfile] = useState<Profile | null>(PREVIEW ? MOCK_PROFILE(PREVIEW_ROLE) : null);
   const [loading, setLoading] = useState(!PREVIEW);
+  const [recovery, setRecovery] = useState(false);
 
   const loadProfile = useCallback(async (userId: string) => {
     // O perfil é criado por trigger no cadastro; tenta algumas vezes por causa da latência.
@@ -59,7 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) setLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true);
       setSession(next);
       if (!next) setProfile(null);
       // Não chamar o Supabase direto dentro do callback (deadlock conhecido): adia.
@@ -130,8 +138,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile: async () => {
         if (session) await loadProfile(session.user.id);
       },
+      recovery,
+      requestPasswordReset: async (email) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+        return error ? translateAuthError(error.message) : null;
+      },
+      updatePassword: async (password) => {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) return translateAuthError(error.message);
+        setRecovery(false);
+        return null;
+      },
+      updateDisplayName: async (name) => {
+        const clean = name.trim();
+        if (!clean || clean.length > 60) return 'O nome precisa ter de 1 a 60 caracteres.';
+        if (!session) return 'Você não está logado.';
+        const { error } = await supabase.from('profiles').update({ display_name: clean }).eq('id', session.user.id);
+        if (error) return error.message;
+        await loadProfile(session.user.id);
+        return null;
+      },
+      signOutOthers: async () => {
+        const { error } = await supabase.auth.signOut({ scope: 'others' });
+        return error ? error.message : null;
+      },
     }),
-    [loading, session, profile, loadProfile],
+    [loading, session, profile, loadProfile, recovery],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -158,6 +190,8 @@ function translateAuthError(message: string): string {
   if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
   if (m.includes('already registered')) return 'Este e-mail já tem conta. Entre com ele.';
   if (m.includes('password should be')) return 'A senha precisa ter pelo menos 6 caracteres.';
+  if (m.includes('different from the old')) return 'A nova senha precisa ser diferente da atual.';
+  if (m.includes('weak')) return 'Senha fraca demais. Use mais caracteres e misture letras e números.';
   if (m.includes('rate limit')) return 'Muitas tentativas. Espere um pouco e tente de novo.';
   if (m.includes('valid email') || m.includes('invalid email')) return 'E-mail inválido.';
   return message;
